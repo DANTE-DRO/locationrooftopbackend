@@ -1,0 +1,1171 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>LocationRooftop — Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Playfair+Display:wght@700;900&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<style>
+  :root{
+    --gold:#d4af37;
+    --gold-bright:#f5d061;
+    --gold-deep:#8b6914;
+    --bg-1:#1a1208;
+    --bg-2:#2a1f0d;
+    --bg-3:#3d2f15;
+    --ink:#f5e6c5;
+    --ink-dim:#c9b48a;
+    --ok:#7bd389;
+    --bad:#ff6b6b;
+    --warn:#ffb86b;
+    --card:rgba(255,255,255,0.04);
+    --border:rgba(212,175,55,0.25);
+    --glow:0 8px 32px rgba(212,175,55,0.15);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;font-family:'Inter',system-ui,sans-serif;color:var(--ink);background:var(--bg-1);overflow-x:hidden}
+  body{
+    background:
+      radial-gradient(ellipse at 20% 0%, rgba(212,175,55,0.15), transparent 50%),
+      radial-gradient(ellipse at 80% 100%, rgba(245,208,97,0.10), transparent 50%),
+      linear-gradient(135deg, #1a1208 0%, #2a1f0d 50%, #1a1208 100%);
+    background-attachment:fixed;
+    min-height:100vh;
+  }
+  /* animated gold particles */
+  .bg-orbs{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+  .bg-orbs span{position:absolute;border-radius:50%;filter:blur(40px);opacity:.35;animation:float 18s ease-in-out infinite}
+  .bg-orbs span:nth-child(1){width:300px;height:300px;background:#d4af37;top:-80px;left:-80px}
+  .bg-orbs span:nth-child(2){width:240px;height:240px;background:#f5d061;bottom:-60px;right:-60px;animation-delay:-6s}
+  .bg-orbs span:nth-child(3){width:200px;height:200px;background:#b8860b;top:40%;left:60%;animation-delay:-12s}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(40px,-30px) scale(1.1)}}
+
+  /* ============ LOGIN ============ */
+  .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;position:relative;z-index:1}
+  .login-card{
+    width:100%;max-width:440px;padding:36px 30px;
+    background:linear-gradient(180deg, rgba(40,30,12,0.85), rgba(20,14,6,0.85));
+    border:1px solid var(--border);border-radius:24px;
+    box-shadow:var(--glow), 0 20px 60px rgba(0,0,0,0.5);
+    backdrop-filter:blur(16px);
+  }
+  .brand{display:flex;align-items:center;gap:12px;justify-content:center;margin-bottom:6px}
+  .brand-mark{
+    width:46px;height:46px;border-radius:14px;
+    background:linear-gradient(135deg,var(--gold-bright),var(--gold-deep));
+    display:grid;place-items:center;font-weight:800;color:#1a1208;font-size:20px;
+    box-shadow:0 4px 18px rgba(212,175,55,0.45);
+  }
+  .brand-text{font-family:'Playfair Display',serif;font-size:24px;font-weight:900;background:linear-gradient(90deg,var(--gold-bright),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .login-card h1{font-size:22px;margin:18px 0 4px;text-align:center;color:var(--gold-bright)}
+  .login-card .sub{text-align:center;color:var(--ink-dim);font-size:13px;margin-bottom:22px}
+
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;color:var(--ink-dim);margin-bottom:6px;font-weight:500;letter-spacing:.3px}
+  .field input,.field select,.field textarea{
+    width:100%;padding:12px 14px;border-radius:12px;background:rgba(0,0,0,0.35);
+    border:1px solid var(--border);color:var(--ink);font-size:14px;outline:none;
+    transition:border-color .2s, box-shadow .2s;font-family:inherit;
+  }
+  .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(212,175,55,0.18)}
+  .field select option{background:#2a1f0d}
+
+  .btn{
+    width:100%;padding:13px;border:none;border-radius:12px;cursor:pointer;
+    background:linear-gradient(90deg,var(--gold),var(--gold-bright));
+    color:#1a1208;font-weight:700;font-size:14px;letter-spacing:.3px;
+    box-shadow:0 6px 22px rgba(212,175,55,0.35);
+    transition:transform .15s, box-shadow .2s;
+  }
+  .btn:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(212,175,55,0.5)}
+  .btn:disabled{opacity:.6;cursor:not-allowed}
+  .btn-ghost{background:transparent;color:var(--gold-bright);border:1px solid var(--border);box-shadow:none}
+  .btn-ghost:hover{background:rgba(212,175,55,0.08)}
+  .btn-danger{background:linear-gradient(90deg,#ff6b6b,#ff9b6b);color:#1a0808}
+  .btn-sm{padding:8px 12px;font-size:12px;width:auto}
+
+  .login-foot{margin-top:14px;display:flex;justify-content:space-between;font-size:12px;color:var(--ink-dim)}
+  .login-foot a{color:var(--gold-bright);text-decoration:none;cursor:pointer}
+
+  .msg{padding:10px 12px;border-radius:10px;font-size:13px;margin-bottom:10px;display:none}
+  .msg.show{display:block}
+  .msg.error{background:rgba(255,107,107,0.15);border:1px solid #ff6b6b;color:#ffc8c8}
+  .msg.ok{background:rgba(123,211,137,0.12);border:1px solid #7bd389;color:#cfeed3}
+
+  /* ============ APP SHELL ============ */
+  .app{display:none;min-height:100vh;position:relative;z-index:1}
+  .app.show{display:grid;grid-template-columns:260px 1fr;grid-template-rows:64px 1fr;grid-template-areas:"sidebar topbar" "sidebar main"}
+  .topbar{
+    grid-area:topbar;display:flex;align-items:center;justify-content:space-between;
+    padding:0 22px;border-bottom:1px solid var(--border);
+    background:rgba(20,14,6,0.6);backdrop-filter:blur(14px);
+  }
+  .topbar .title{font-weight:600;color:var(--gold-bright);font-size:15px;display:flex;align-items:center;gap:10px}
+  .topbar .right{display:flex;align-items:center;gap:14px}
+  .pill{padding:6px 12px;border-radius:999px;background:rgba(212,175,55,0.12);border:1px solid var(--border);font-size:12px;color:var(--gold-bright)}
+  .avatar{
+    width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--gold-bright),var(--gold-deep));
+    display:grid;place-items:center;font-weight:700;color:#1a1208;cursor:pointer;
+  }
+  .menu{position:relative}
+  .menu-pop{
+    position:absolute;right:0;top:46px;min-width:200px;background:#2a1f0d;border:1px solid var(--border);
+    border-radius:12px;padding:6px;display:none;box-shadow:0 12px 36px rgba(0,0,0,0.5);z-index:50;
+  }
+  .menu-pop.show{display:block}
+  .menu-pop a{display:block;padding:10px 12px;color:var(--ink);font-size:13px;text-decoration:none;border-radius:8px;cursor:pointer}
+  .menu-pop a:hover{background:rgba(212,175,55,0.12);color:var(--gold-bright)}
+
+  .sidebar{
+    grid-area:sidebar;background:linear-gradient(180deg, rgba(30,22,10,0.9), rgba(15,10,5,0.9));
+    border-right:1px solid var(--border);padding:18px 12px;overflow-y:auto;
+  }
+  .sidebar .brand{justify-content:flex-start;padding:0 8px 14px}
+  .nav{display:flex;flex-direction:column;gap:4px}
+  .nav a{
+    display:flex;align-items:center;gap:10px;padding:11px 12px;border-radius:10px;
+    color:var(--ink-dim);text-decoration:none;font-size:13.5px;cursor:pointer;font-weight:500;
+    transition:background .15s, color .15s;
+  }
+  .nav a:hover{background:rgba(212,175,55,0.08);color:var(--ink)}
+  .nav a.active{background:linear-gradient(90deg,rgba(212,175,55,0.22),rgba(212,175,55,0.05));color:var(--gold-bright);border-left:3px solid var(--gold)}
+  .nav .ic{width:18px;height:18px;display:inline-block}
+
+  .main{grid-area:main;padding:22px;overflow-y:auto}
+  .page-head{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:12px;margin-bottom:18px}
+  .page-head h2{margin:0;font-family:'Playfair Display',serif;font-size:26px;color:var(--gold-bright)}
+  .page-head .desc{color:var(--ink-dim);font-size:13px;margin-top:4px}
+
+  /* cards */
+  .grid{display:grid;gap:16px}
+  .kpi-grid{grid-template-columns:repeat(auto-fit, minmax(200px,1fr))}
+  .card{
+    background:var(--card);border:1px solid var(--border);border-radius:16px;padding:18px;
+    backdrop-filter:blur(8px);transition:transform .2s, box-shadow .2s;
+  }
+  .card:hover{transform:translateY(-2px);box-shadow:var(--glow)}
+  .card h3{margin:0 0 4px;font-size:13px;color:var(--ink-dim);font-weight:500;text-transform:uppercase;letter-spacing:.5px}
+  .card .v{font-size:26px;font-weight:700;color:var(--gold-bright);font-family:'Playfair Display',serif}
+  .card .trend{font-size:12px;margin-top:6px;color:var(--ok)}
+  .card .trend.bad{color:var(--bad)}
+
+  /* table */
+  .table-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--border);background:rgba(0,0,0,0.2)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;min-width:540px}
+  th,td{padding:11px 14px;text-align:left;border-bottom:1px solid rgba(212,175,55,0.12)}
+  th{background:rgba(212,175,55,0.08);color:var(--gold-bright);font-weight:600;text-transform:uppercase;font-size:11.5px;letter-spacing:.5px}
+  tr:hover td{background:rgba(212,175,55,0.04)}
+  td .row-actions{display:flex;gap:6px}
+  .tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:600}
+  .tag.ok{background:rgba(123,211,137,0.18);color:var(--ok)}
+  .tag.bad{background:rgba(255,107,107,0.18);color:var(--bad)}
+  .tag.warn{background:rgba(255,184,107,0.18);color:var(--warn)}
+  .tag.info{background:rgba(212,175,55,0.18);color:var(--gold-bright)}
+
+  /* toolbar */
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:center}
+  .toolbar input,.toolbar select{
+    padding:9px 12px;border-radius:10px;background:rgba(0,0,0,0.35);
+    border:1px solid var(--border);color:var(--ink);font-size:13px;
+  }
+
+  /* modal */
+  .modal{position:fixed;inset:0;background:rgba(10,6,2,0.65);display:none;align-items:center;justify-content:center;z-index:100;padding:18px;backdrop-filter:blur(6px)}
+  .modal.show{display:flex}
+  .modal-card{
+    width:100%;max-width:520px;max-height:90vh;overflow-y:auto;background:linear-gradient(180deg,#2a1f0d,#1a1208);
+    border:1px solid var(--border);border-radius:18px;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,0.6);
+  }
+  .modal-card h3{margin:0 0 14px;color:var(--gold-bright);font-family:'Playfair Display',serif;font-size:20px}
+  .modal-foot{display:flex;gap:10px;justify-content:flex-end;margin-top:14px}
+
+  /* chatbot */
+  .chat-fab{
+    position:fixed;right:22px;bottom:22px;width:58px;height:58px;border-radius:50%;
+    background:linear-gradient(135deg,var(--gold-bright),var(--gold-deep));
+    color:#1a1208;font-size:24px;border:none;cursor:pointer;
+    box-shadow:0 10px 30px rgba(212,175,55,0.4);z-index:80;
+    display:grid;place-items:center;
+  }
+  .chat-win{
+    position:fixed;right:22px;bottom:90px;width:340px;max-width:calc(100vw - 32px);height:480px;max-height:70vh;
+    background:linear-gradient(180deg,#2a1f0d,#1a1208);border:1px solid var(--border);
+    border-radius:18px;display:none;flex-direction:column;z-index:80;
+    box-shadow:0 20px 60px rgba(0,0,0,0.6);overflow:hidden;
+  }
+  .chat-win.show{display:flex}
+  .chat-head{padding:14px 16px;border-bottom:1px solid var(--border);font-weight:600;color:var(--gold-bright);display:flex;justify-content:space-between;align-items:center}
+  .chat-body{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+  .chat-msg{padding:10px 12px;border-radius:12px;font-size:13.5px;max-width:85%;line-height:1.4}
+  .chat-msg.user{align-self:flex-end;background:linear-gradient(135deg,var(--gold),var(--gold-bright));color:#1a1208}
+  .chat-msg.bot{align-self:flex-start;background:rgba(212,175,55,0.1);border:1px solid var(--border);color:var(--ink)}
+  .chat-foot{padding:10px;border-top:1px solid var(--border);display:flex;gap:8px}
+  .chat-foot input{flex:1;padding:10px 12px;border-radius:10px;background:rgba(0,0,0,0.35);border:1px solid var(--border);color:var(--ink);font-size:13px;outline:none}
+  .chat-foot button{padding:10px 14px;border-radius:10px;border:none;background:var(--gold);color:#1a1208;font-weight:600;cursor:pointer}
+
+  /* form rows */
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:520px){.row2{grid-template-columns:1fr}}
+
+  /* mobile */
+  .hamburger{display:none;background:none;border:none;color:var(--gold-bright);font-size:22px;cursor:pointer}
+  @media(max-width:880px){
+    .app.show{grid-template-columns:1fr;grid-template-areas:"topbar" "main"}
+    .sidebar{position:fixed;top:0;left:0;bottom:0;width:260px;z-index:60;transform:translateX(-100%);transition:transform .25s}
+    .sidebar.open{transform:translateX(0)}
+    .hamburger{display:block}
+  }
+
+  .hidden{display:none !important}
+  .ocr-status{font-size:12px;color:var(--ink-dim);margin-top:6px}
+  .file-input{display:none}
+  .scan-btn{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border-radius:10px;background:rgba(212,175,55,0.15);border:1px solid var(--border);color:var(--gold-bright);font-size:12px;cursor:pointer;margin-top:6px}
+</style>
+</head>
+<body>
+
+<div class="bg-orbs"><span></span><span></span><span></span></div>
+
+<!-- ============ LOGIN PAGE ============ -->
+<div id="login-page" class="login-wrap">
+  <div class="login-card">
+    <div class="brand">
+      <div class="brand-mark">LR</div>
+      <div class="brand-text">LocationRooftop</div>
+    </div>
+    <h1>Welcome back</h1>
+    <p class="sub">Sign in to your panel</p>
+
+    <div id="login-msg" class="msg"></div>
+
+    <div class="field">
+      <label>Login as</label>
+      <select id="login-role">
+        <option value="">— Select your role —</option>
+        <option value="admin">Login as Admin</option>
+        <option value="director">Login as Director</option>
+        <option value="finance_manager">Login as Finance Manager</option>
+        <option value="accounts">Login as Accounts</option>
+        <option value="auditor">Login as Auditor</option>
+        <option value="cost_controller">Login as Cost Controller</option>
+        <option value="procurement">Login as Procurement</option>
+        <option value="storekeeper">Login as Store Keeper</option>
+        <option value="hr">Login as HR</option>
+        <option value="supervisor">Login as Supervisor</option>
+      </select>
+    </div>
+    <div class="field"><label>Username</label><input id="login-user" autocomplete="username" placeholder="e.g. admin" /></div>
+    <div class="field"><label>Password</label><input id="login-pass" type="password" autocomplete="current-password" placeholder="••••••••" /></div>
+
+    <button id="login-btn" class="btn">Sign in</button>
+
+    <div class="login-foot">
+      <a id="show-forgot">Forgot password?</a>
+      <span>v1.0 • Secure</span>
+    </div>
+  </div>
+</div>
+
+<!-- ============ APP SHELL ============ -->
+<div id="app" class="app">
+  <aside id="sidebar" class="sidebar">
+    <div class="brand"><div class="brand-mark">LR</div><div class="brand-text">LocationRooftop</div></div>
+    <nav id="nav" class="nav"></nav>
+  </aside>
+
+  <header class="topbar">
+    <div style="display:flex;align-items:center;gap:10px">
+      <button class="hamburger" id="hamburger">☰</button>
+      <div class="title"><span id="page-title">Dashboard</span></div>
+    </div>
+    <div class="right">
+      <span class="pill" id="role-pill">role</span>
+      <div class="menu">
+        <div class="avatar" id="avatar" title="Profile">U</div>
+        <div class="menu-pop" id="menu-pop">
+          <a id="menu-change-pwd">Change password</a>
+          <a id="menu-logout">Sign out</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main" id="main"></main>
+</div>
+
+<!-- chatbot -->
+<button id="chat-fab" class="chat-fab hidden" title="Assistant">💬</button>
+<div id="chat-win" class="chat-win">
+  <div class="chat-head"><span>LocationRooftop Assistant</span><a id="chat-close" style="cursor:pointer;color:var(--ink-dim)">✕</a></div>
+  <div id="chat-body" class="chat-body"></div>
+  <form id="chat-form" class="chat-foot"><input id="chat-input" placeholder="Ask me anything..." autocomplete="off"/><button>Send</button></form>
+</div>
+
+<!-- generic modal -->
+<div id="modal" class="modal"><div class="modal-card" id="modal-card"></div></div>
+
+<script>
+/* =================================================================
+   LocationRooftop SPA
+================================================================= */
+const API_BASE = (() => {
+  // If served from same host as the API, use relative paths.
+  // Otherwise, set window.API_BASE before loading via a <\script> tag setting window.API_BASE='https://your.onrender.com'
+  return window.API_BASE || '';
+})();
+
+const Auth = {
+  token: localStorage.getItem('lr_token') || null,
+  user:  JSON.parse(localStorage.getItem('lr_user')  || 'null'),
+  set(t,u){ this.token=t; this.user=u; localStorage.setItem('lr_token',t); localStorage.setItem('lr_user',JSON.stringify(u)); },
+  clear(){ this.token=null; this.user=null; localStorage.removeItem('lr_token'); localStorage.removeItem('lr_user'); }
+};
+
+async function api(path, opts={}){
+  opts.headers = Object.assign({'Content-Type':'application/json'}, opts.headers||{});
+  if (Auth.token) opts.headers.Authorization = 'Bearer '+Auth.token;
+  if (opts.body && typeof opts.body !== 'string') opts.body = JSON.stringify(opts.body);
+  const r = await fetch(API_BASE + path, opts);
+  if (r.status === 401) { Auth.clear(); showLogin(); throw new Error('Session expired'); }
+  const ct = r.headers.get('content-type')||'';
+  const data = ct.includes('json') ? await r.json() : await r.text();
+  if (!r.ok) throw new Error((data && data.error) || ('HTTP '+r.status));
+  return data;
+}
+
+function $(s,r=document){return r.querySelector(s)}
+function $$(s,r=document){return [...r.querySelectorAll(s)]}
+function el(tag, attrs={}, children=[]){
+  const e=document.createElement(tag);
+  Object.entries(attrs).forEach(([k,v])=>{
+    if(k==='class') e.className=v;
+    else if(k==='html') e.innerHTML=v;
+    else if(k.startsWith('on')) e.addEventListener(k.slice(2),v);
+    else e.setAttribute(k,v);
+  });
+  (Array.isArray(children)?children:[children]).forEach(c=>{
+    if(c==null) return;
+    e.appendChild(typeof c==='string'?document.createTextNode(c):c);
+  });
+  return e;
+}
+function fmt(n){ return (Number(n)||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2}); }
+function dt(s){ if(!s) return ''; const d=new Date(s); return d.toLocaleString(); }
+
+function toast(text, type='ok'){
+  const t = el('div',{class:'msg '+type+' show', style:'position:fixed;top:20px;right:20px;z-index:200;max-width:320px'},text);
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(),3500);
+}
+
+function openModal(title, contentNode, footer){
+  const card = $('#modal-card'); card.innerHTML='';
+  card.appendChild(el('h3',{},title));
+  card.appendChild(contentNode);
+  if(footer) card.appendChild(footer);
+  $('#modal').classList.add('show');
+}
+function closeModal(){ $('#modal').classList.remove('show'); }
+$('#modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
+
+/* ============ LOGIN ============ */
+$('#login-btn').addEventListener('click', async () => {
+  const role = $('#login-role').value;
+  const username = $('#login-user').value.trim();
+  const password = $('#login-pass').value;
+  const m = $('#login-msg'); m.className='msg';
+  if(!username || !password){ m.classList.add('show','error'); m.textContent='Please enter your username and password.'; return; }
+  try{
+    const r = await api('/api/login',{ method:'POST', body:{ username, password, role: role||undefined } });
+    Auth.set(r.token, r.user);
+    showApp();
+  }catch(e){ m.classList.add('show','error'); m.textContent=e.message; }
+});
+
+$('#login-pass').addEventListener('keypress', e=>{ if(e.key==='Enter') $('#login-btn').click(); });
+
+$('#show-forgot').addEventListener('click', ()=>{
+  const body = el('div');
+  body.appendChild(el('p',{style:'color:var(--ink-dim);font-size:13px'},'Only the system Admin can reset another user\'s password. Please contact your Admin. If you ARE the Admin, sign in with your admin credentials and use the Admin → Users panel.'));
+  const ok = el('button',{class:'btn',onclick:closeModal},'OK');
+  openModal('Forgot password?', body, el('div',{class:'modal-foot'},[ok]));
+});
+
+/* ============ APP / ROLE MENUS ============ */
+const ROLE_NAMES = {
+  admin:'Administrator', director:'Director', finance_manager:'Finance Manager',
+  accounts:'Accounts', auditor:'Auditor', cost_controller:'Cost Controller',
+  procurement:'Procurement', storekeeper:'Store Keeper', hr:'HR Manager', supervisor:'Supervisor'
+};
+
+const PAGES = {
+  dashboard:{label:'Dashboard', icon:'📊', roles:'*'},
+  inventory:{label:'Inventory', icon:'📦', roles:['storekeeper','cost_controller','admin','director','auditor','finance_manager','accounts']},
+  procurement:{label:'Procurement', icon:'🛒', roles:['procurement','cost_controller','storekeeper','admin','director','finance_manager','auditor']},
+  transactions:{label:'Transactions', icon:'💰', roles:['accounts','finance_manager','cost_controller','admin','director','auditor']},
+  staff:{label:'Staff', icon:'👥', roles:['hr','admin','director']},
+  conduct:{label:'Conduct Reports', icon:'📝', roles:['hr','admin','director','supervisor']},
+  supervisor:{label:'Supervisor Log', icon:'🛡️', roles:['supervisor','admin','director']},
+  reports:{label:'Reports & PDF', icon:'📈', roles:'*'},
+  settings:{label:'Settings', icon:'⚙️', roles:['admin','finance_manager','director']},
+  users:{label:'Users (Admin)', icon:'🔐', roles:['admin']},
+  audit:{label:'Audit Log', icon:'🕒', roles:['admin','director','auditor']},
+};
+
+function canAccess(role, pageRoles){
+  if(pageRoles==='*') return true;
+  if(role==='admin' || role==='director') return true;
+  return pageRoles.includes(role);
+}
+
+function showLogin(){
+  $('#login-page').style.display='flex';
+  $('#app').classList.remove('show');
+  $('#chat-fab').classList.add('hidden');
+  $('#chat-win').classList.remove('show');
+}
+function showApp(){
+  $('#login-page').style.display='none';
+  $('#app').classList.add('show');
+  $('#chat-fab').classList.remove('hidden');
+  $('#role-pill').textContent = ROLE_NAMES[Auth.user.role] || Auth.user.role;
+  $('#avatar').textContent = (Auth.user.full_name||Auth.user.username||'?')[0].toUpperCase();
+  buildNav();
+  goto(localStorage.getItem('lr_page') || 'dashboard');
+}
+
+function buildNav(){
+  const nav = $('#nav'); nav.innerHTML='';
+  Object.entries(PAGES).forEach(([key,p])=>{
+    if(!canAccess(Auth.user.role,p.roles)) return;
+    nav.appendChild(el('a',{onclick:()=>goto(key),'data-page':key},[
+      el('span',{class:'ic'},p.icon),
+      el('span',{},p.label)
+    ]));
+  });
+}
+
+function goto(page){
+  if(!PAGES[page] || !canAccess(Auth.user.role,PAGES[page].roles)) page='dashboard';
+  localStorage.setItem('lr_page',page);
+  $$('.nav a').forEach(a=>a.classList.toggle('active', a.dataset.page===page));
+  $('#page-title').textContent = PAGES[page].label;
+  $('#sidebar').classList.remove('open');
+  const fn = PAGES_RENDER[page]; const main=$('#main'); main.innerHTML='';
+  fn(main).catch(e=>{ main.innerHTML='<div class="card">Error: '+e.message+'</div>'; });
+}
+
+$('#hamburger').addEventListener('click',()=>$('#sidebar').classList.toggle('open'));
+$('#avatar').addEventListener('click',e=>{e.stopPropagation();$('#menu-pop').classList.toggle('show');});
+document.addEventListener('click',()=>$('#menu-pop').classList.remove('show'));
+$('#menu-logout').addEventListener('click',()=>{ Auth.clear(); showLogin(); });
+$('#menu-change-pwd').addEventListener('click', changePasswordModal);
+
+function changePasswordModal(){
+  const body = el('div');
+  body.innerHTML = `
+    <div class="field"><label>Current password</label><input id="cp-old" type="password"/></div>
+    <div class="field"><label>New password</label><input id="cp-new" type="password"/></div>
+    <div class="field"><label>Confirm new password</label><input id="cp-new2" type="password"/></div>
+    <div id="cp-msg" class="msg"></div>`;
+  const submit = el('button',{class:'btn',onclick:async()=>{
+    const oldp=$('#cp-old',body).value, np=$('#cp-new',body).value, np2=$('#cp-new2',body).value;
+    if(np!==np2){ $('#cp-msg',body).className='msg error show'; $('#cp-msg',body).textContent='Passwords do not match'; return; }
+    try{
+      await api('/api/change-password',{method:'POST',body:{current_password:oldp,new_password:np}});
+      toast('Password updated'); closeModal();
+    }catch(e){ $('#cp-msg',body).className='msg error show'; $('#cp-msg',body).textContent=e.message; }
+  }},'Update password');
+  const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+  openModal('Change password', body, el('div',{class:'modal-foot'},[cancel,submit]));
+}
+
+/* ================== OCR helper (Tesseract.js) ================== */
+async function ocrFromFile(file, statusEl){
+  if(statusEl) statusEl.textContent='Scanning image...';
+  const { data } = await Tesseract.recognize(file, 'eng', {
+    logger: m=>{ if(statusEl && m.status==='recognizing text') statusEl.textContent='Reading text '+Math.round(m.progress*100)+'%'; }
+  });
+  if(statusEl) statusEl.textContent='Done.';
+  const text = data.text || '';
+  // try to find largest currency-like number
+  const nums = (text.match(/(\d{1,3}(,\d{3})+|\d+)(\.\d{1,2})?/g)||[])
+                .map(s=>parseFloat(s.replace(/,/g,'')))
+                .filter(n=>!isNaN(n));
+  const total = nums.length ? Math.max(...nums) : null;
+  const supplierLine = (text.split(/\n/).find(l=>l.trim().length>3)||'').trim();
+  return { text, total, supplierLine };
+}
+function fileToBase64(file){
+  return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(file); });
+}
+
+/* ================== PAGES ================== */
+const PAGES_RENDER = {};
+
+PAGES_RENDER.dashboard = async (main) => {
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[ el('h2',{},'Welcome, '+(Auth.user.full_name||Auth.user.username)), el('div',{class:'desc'},'Overview of your business at a glance') ]),
+    el('button',{class:'btn btn-sm',onclick:()=>goto('reports')},'Download today\'s receipt')
+  ]);
+  main.appendChild(head);
+
+  const kpis = el('div',{class:'grid kpi-grid',style:'margin-bottom:18px'});
+  main.appendChild(kpis);
+
+  const [summary, inv, txs, staff] = await Promise.all([
+    api('/api/reports/summary'),
+    api('/api/inventory'),
+    api('/api/transactions'),
+    api('/api/staff').catch(()=>[])
+  ]);
+  const stockValue = inv.reduce((s,i)=>s+(i.quantity*i.unit_cost),0);
+  const lowStock = inv.filter(i=>i.quantity<=i.reorder_level && i.reorder_level>0).length;
+
+  [
+    {h:'Income (24h)',v:fmt(summary.income),t:'+ Today',cls:''},
+    {h:'Expense (24h)',v:fmt(summary.expense),t:'- Today',cls:'bad'},
+    {h:'Profit / Loss',v:fmt(summary.profit),t:summary.profit>=0?'Profitable':'Loss',cls:summary.profit>=0?'':'bad'},
+    {h:'Interest ('+summary.interest_rate+'%)',v:fmt(summary.interest_amount),t:'Estimated',cls:''},
+    {h:'Stock Value',v:fmt(stockValue),t:inv.length+' items',cls:''},
+    {h:'Low Stock',v:lowStock,t:lowStock>0?'Needs reorder':'All good',cls:lowStock>0?'bad':''},
+    {h:'Transactions',v:txs.length,t:'Total recorded',cls:''},
+    {h:'Active Staff',v:staff.filter(s=>s.status==='active').length,t:'Members',cls:''}
+  ].forEach(k=>{
+    kpis.appendChild(el('div',{class:'card'},[
+      el('h3',{},k.h),
+      el('div',{class:'v'},String(k.v)),
+      el('div',{class:'trend '+k.cls},k.t)
+    ]));
+  });
+
+  // Charts
+  const chartWrap = el('div',{class:'grid',style:'grid-template-columns:repeat(auto-fit,minmax(320px,1fr))'});
+  const c1 = el('div',{class:'card'},[el('h3',{},'Income vs Expense (last 7 days)'), el('canvas',{id:'chart1',height:'200'})]);
+  const c2 = el('div',{class:'card'},[el('h3',{},'Top Expense Categories'), el('canvas',{id:'chart2',height:'200'})]);
+  chartWrap.appendChild(c1); chartWrap.appendChild(c2);
+  main.appendChild(chartWrap);
+
+  setTimeout(()=>{
+    const days=[...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-6+i); return d.toISOString().slice(0,10); });
+    const inc = days.map(d=>txs.filter(t=>t.type==='income'&&(t.created_at||'').startsWith(d)).reduce((s,t)=>s+t.amount,0));
+    const exp = days.map(d=>txs.filter(t=>t.type==='expense'&&(t.created_at||'').startsWith(d)).reduce((s,t)=>s+t.amount,0));
+    new Chart(document.getElementById('chart1'),{
+      type:'bar',
+      data:{labels:days.map(d=>d.slice(5)),datasets:[
+        {label:'Income',data:inc,backgroundColor:'rgba(123,211,137,0.7)'},
+        {label:'Expense',data:exp,backgroundColor:'rgba(255,107,107,0.7)'},
+      ]},
+      options:{responsive:true,plugins:{legend:{labels:{color:'#f5e6c5'}}},scales:{x:{ticks:{color:'#c9b48a'}},y:{ticks:{color:'#c9b48a'}}}}
+    });
+    const cats = {};
+    txs.filter(t=>t.type==='expense').forEach(t=>{ const c=t.category||'Other'; cats[c]=(cats[c]||0)+t.amount; });
+    new Chart(document.getElementById('chart2'),{
+      type:'doughnut',
+      data:{labels:Object.keys(cats),datasets:[{data:Object.values(cats),backgroundColor:['#d4af37','#f5d061','#b8860b','#7bd389','#ff6b6b','#ffb86b','#8b6914']}]},
+      options:{responsive:true,plugins:{legend:{labels:{color:'#f5e6c5'}}}}
+    });
+  },50);
+};
+
+/* ----- Generic CRUD page builder ----- */
+function tableFromRows(headers, rows, rowRenderer, emptyText='No records yet'){
+  if(!rows.length) return el('div',{class:'card'}, emptyText);
+  const wrap = el('div',{class:'table-wrap'});
+  const tb = el('table');
+  const thead = el('thead');
+  thead.appendChild(el('tr',{}, headers.map(h=>el('th',{},h))));
+  tb.appendChild(thead);
+  const tbody = el('tbody');
+  rows.forEach(r=>tbody.appendChild(rowRenderer(r)));
+  tb.appendChild(tbody);
+  wrap.appendChild(tb);
+  return wrap;
+}
+
+/* ----- INVENTORY ----- */
+PAGES_RENDER.inventory = async (main) => {
+  const data = await api('/api/inventory');
+  const canEdit = ['storekeeper','cost_controller','admin'].includes(Auth.user.role)||Auth.user.role==='director';
+
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[el('h2',{},'Inventory'),el('div',{class:'desc'},'Track all stock items, values and reorder levels')]),
+    canEdit ? el('button',{class:'btn btn-sm',onclick:()=>itemForm()},'+ New item') : null
+  ]);
+  main.appendChild(head);
+
+  const tbl = tableFromRows(
+    ['Item','Category','Qty','Unit','Unit Cost','Value','Reorder','Updated', canEdit?'Actions':''].filter(Boolean),
+    data,
+    item=>{
+      const value = (item.quantity||0)*(item.unit_cost||0);
+      const low = item.reorder_level>0 && item.quantity<=item.reorder_level;
+      const tr = el('tr',{});
+      tr.appendChild(el('td',{},item.item_name));
+      tr.appendChild(el('td',{},item.category||'-'));
+      tr.appendChild(el('td',{},String(item.quantity)+(low?' ⚠️':'')));
+      tr.appendChild(el('td',{},item.unit||'-'));
+      tr.appendChild(el('td',{},fmt(item.unit_cost)));
+      tr.appendChild(el('td',{},fmt(value)));
+      tr.appendChild(el('td',{},low?el('span',{class:'tag bad'},'Low'):el('span',{class:'tag ok'},'OK')));
+      tr.appendChild(el('td',{},dt(item.updated_at)));
+      if(canEdit){
+        const td=el('td',{class:'row-actions'});
+        td.appendChild(el('button',{class:'btn btn-sm btn-ghost',onclick:()=>itemForm(item)},'Edit'));
+        td.appendChild(el('button',{class:'btn btn-sm btn-danger',onclick:async()=>{ if(confirm('Delete?')){ await api('/api/inventory/'+item.id,{method:'DELETE'}); goto('inventory'); }}},'Del'));
+        tr.appendChild(td);
+      }
+      return tr;
+    }
+  );
+  main.appendChild(tbl);
+
+  function itemForm(item){
+    const body = el('div');
+    body.innerHTML = `
+      <div class="row2"><div class="field"><label>Item name</label><input id="f-name" value="${item?.item_name||''}"/></div>
+      <div class="field"><label>Category</label><input id="f-cat" value="${item?.category||''}"/></div></div>
+      <div class="row2"><div class="field"><label>Quantity</label><input id="f-qty" type="number" step="0.01" value="${item?.quantity||0}"/></div>
+      <div class="field"><label>Unit</label><input id="f-unit" value="${item?.unit||''}" placeholder="pcs / kg / ltr"/></div></div>
+      <div class="row2"><div class="field"><label>Unit cost</label><input id="f-cost" type="number" step="0.01" value="${item?.unit_cost||0}"/></div>
+      <div class="field"><label>Reorder level</label><input id="f-rl" type="number" step="0.01" value="${item?.reorder_level||0}"/></div></div>
+      <div class="field"><label>Location</label><input id="f-loc" value="${item?.location||''}"/></div>
+    `;
+    const submit = el('button',{class:'btn',onclick:async()=>{
+      const payload = {
+        item_name:$('#f-name',body).value, category:$('#f-cat',body).value,
+        quantity:parseFloat($('#f-qty',body).value)||0, unit:$('#f-unit',body).value,
+        unit_cost:parseFloat($('#f-cost',body).value)||0, reorder_level:parseFloat($('#f-rl',body).value)||0,
+        location:$('#f-loc',body).value
+      };
+      if(!payload.item_name){ toast('Item name required','error'); return; }
+      try{
+        if(item) await api('/api/inventory/'+item.id,{method:'PATCH',body:payload});
+        else await api('/api/inventory',{method:'POST',body:payload});
+        toast('Saved'); closeModal(); goto('inventory');
+      }catch(e){toast(e.message,'error');}
+    }},item?'Update':'Save');
+    const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+    openModal(item?'Edit item':'New inventory item', body, el('div',{class:'modal-foot'},[cancel,submit]));
+  }
+};
+
+/* ----- PROCUREMENT ----- */
+PAGES_RENDER.procurement = async (main) => {
+  const data = await api('/api/procurement');
+  const canCreate = ['procurement','storekeeper','admin','director'].includes(Auth.user.role);
+  const canEdit   = ['procurement','cost_controller','finance_manager','admin','director'].includes(Auth.user.role);
+
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[el('h2',{},'Procurement'),el('div',{class:'desc'},'Purchase orders & supplier invoices')]),
+    canCreate ? el('button',{class:'btn btn-sm',onclick:()=>poForm()},'+ New PO') : null
+  ]);
+  main.appendChild(head);
+
+  const tbl = tableFromRows(
+    ['Item','Supplier','Qty','Unit Cost','Total','Status','By','Date','Actions'],
+    data,
+    p=>{
+      const tr = el('tr');
+      tr.appendChild(el('td',{},p.item_name));
+      tr.appendChild(el('td',{},p.supplier||'-'));
+      tr.appendChild(el('td',{},String(p.quantity)));
+      tr.appendChild(el('td',{},fmt(p.unit_cost)));
+      tr.appendChild(el('td',{},fmt(p.total_cost)));
+      const cls = p.status==='approved'?'ok':p.status==='rejected'?'bad':'warn';
+      tr.appendChild(el('td',{},el('span',{class:'tag '+cls},p.status)));
+      tr.appendChild(el('td',{},p.requested_by||'-'));
+      tr.appendChild(el('td',{},dt(p.created_at)));
+      const td=el('td',{class:'row-actions'});
+      if(canEdit){
+        td.appendChild(el('button',{class:'btn btn-sm btn-ghost',onclick:async()=>{
+          await api('/api/procurement/'+p.id,{method:'PATCH',body:{status:'approved'}}); toast('Approved'); goto('procurement');
+        }},'Approve'));
+        td.appendChild(el('button',{class:'btn btn-sm btn-danger',onclick:async()=>{
+          if(confirm('Delete?')){ await api('/api/procurement/'+p.id,{method:'DELETE'}); goto('procurement'); }
+        }},'Del'));
+      }
+      tr.appendChild(td);
+      return tr;
+    }
+  );
+  main.appendChild(tbl);
+
+  function poForm(){
+    const body = el('div');
+    body.innerHTML = `
+      <div class="row2"><div class="field"><label>Supplier</label><input id="f-sup"/></div>
+      <div class="field"><label>Item</label><input id="f-item"/></div></div>
+      <div class="row2"><div class="field"><label>Quantity</label><input id="f-qty" type="number" step="0.01" value="1"/></div>
+      <div class="field"><label>Unit cost</label><input id="f-cost" type="number" step="0.01" value="0"/></div></div>
+      <div class="field"><label>Notes</label><textarea id="f-notes" rows="2"></textarea></div>
+      <label class="scan-btn" for="f-scan">📷 Scan invoice (AI OCR)</label>
+      <input type="file" id="f-scan" class="file-input" accept="image/*"/>
+      <div id="ocr-status" class="ocr-status"></div>
+    `;
+    let invoiceBase64 = null;
+    $('#f-scan',body).addEventListener('change', async e=>{
+      const file = e.target.files[0]; if(!file) return;
+      invoiceBase64 = await fileToBase64(file);
+      const res = await ocrFromFile(file, $('#ocr-status',body));
+      if(res.total) $('#f-cost',body).value = res.total;
+      if(res.supplierLine && !$('#f-sup',body).value) $('#f-sup',body).value = res.supplierLine.slice(0,60);
+    });
+    const submit = el('button',{class:'btn',onclick:async()=>{
+      const payload = {
+        supplier:$('#f-sup',body).value, item_name:$('#f-item',body).value,
+        quantity:parseFloat($('#f-qty',body).value)||0, unit_cost:parseFloat($('#f-cost',body).value)||0,
+        notes:$('#f-notes',body).value, invoice_image:invoiceBase64
+      };
+      if(!payload.item_name){ toast('Item required','error'); return; }
+      await api('/api/procurement',{method:'POST',body:payload});
+      toast('Saved'); closeModal(); goto('procurement');
+    }},'Save PO');
+    const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+    openModal('New purchase order', body, el('div',{class:'modal-foot'},[cancel,submit]));
+  }
+};
+
+/* ----- TRANSACTIONS ----- */
+PAGES_RENDER.transactions = async (main) => {
+  const data = await api('/api/transactions');
+  const canCreate = ['accounts','finance_manager','cost_controller','admin','director'].includes(Auth.user.role);
+
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[el('h2',{},'Transactions'),el('div',{class:'desc'},'Income & expense records')]),
+    el('div',{style:'display:flex;gap:8px'},[
+      canCreate?el('button',{class:'btn btn-sm',onclick:()=>txForm('income')},'+ Income'):null,
+      canCreate?el('button',{class:'btn btn-sm btn-ghost',onclick:()=>txForm('expense')},'+ Expense'):null,
+    ].filter(Boolean))
+  ]);
+  main.appendChild(head);
+
+  const tbl = tableFromRows(
+    ['Type','Category','Description','Amount','Method','Ref','By','Date','Actions'],
+    data,
+    t=>{
+      const tr = el('tr');
+      tr.appendChild(el('td',{},el('span',{class:'tag '+(t.type==='income'?'ok':'bad')},t.type)));
+      tr.appendChild(el('td',{},t.category||'-'));
+      tr.appendChild(el('td',{},t.description||'-'));
+      tr.appendChild(el('td',{},fmt(t.amount)));
+      tr.appendChild(el('td',{},t.payment_method||'-'));
+      tr.appendChild(el('td',{},t.reference||'-'));
+      tr.appendChild(el('td',{},t.recorded_by||'-'));
+      tr.appendChild(el('td',{},dt(t.created_at)));
+      const td=el('td');
+      if(['admin','finance_manager','director'].includes(Auth.user.role)){
+        td.appendChild(el('button',{class:'btn btn-sm btn-danger',onclick:async()=>{
+          if(confirm('Delete?')){ await api('/api/transactions/'+t.id,{method:'DELETE'}); goto('transactions'); }
+        }},'Del'));
+      }
+      tr.appendChild(td);
+      return tr;
+    }
+  );
+  main.appendChild(tbl);
+
+  function txForm(type){
+    const body = el('div');
+    body.innerHTML = `
+      <div class="row2"><div class="field"><label>Category</label><input id="f-cat" placeholder="Sales / Utility / Salary"/></div>
+      <div class="field"><label>Amount</label><input id="f-amt" type="number" step="0.01"/></div></div>
+      <div class="field"><label>Description</label><input id="f-desc"/></div>
+      <div class="row2"><div class="field"><label>Payment method</label><select id="f-pm">
+        <option>Cash</option><option>M-Pesa</option><option>Bank</option><option>Card</option><option>Cheque</option></select></div>
+      <div class="field"><label>Reference</label><input id="f-ref"/></div></div>
+      <label class="scan-btn" for="f-scan">📷 Scan receipt (AI OCR)</label>
+      <input type="file" id="f-scan" class="file-input" accept="image/*"/>
+      <div id="ocr-status" class="ocr-status"></div>
+    `;
+    let receiptBase64=null;
+    $('#f-scan',body).addEventListener('change', async e=>{
+      const file = e.target.files[0]; if(!file) return;
+      receiptBase64 = await fileToBase64(file);
+      const res = await ocrFromFile(file, $('#ocr-status',body));
+      if(res.total) $('#f-amt',body).value = res.total;
+      if(res.supplierLine && !$('#f-desc',body).value) $('#f-desc',body).value = res.supplierLine.slice(0,80);
+    });
+    const submit = el('button',{class:'btn',onclick:async()=>{
+      const payload = { type,
+        category:$('#f-cat',body).value, amount:parseFloat($('#f-amt',body).value)||0,
+        description:$('#f-desc',body).value, payment_method:$('#f-pm',body).value,
+        reference:$('#f-ref',body).value, receipt_image:receiptBase64 };
+      if(!payload.amount){ toast('Amount required','error'); return; }
+      await api('/api/transactions',{method:'POST',body:payload});
+      toast('Saved'); closeModal(); goto('transactions');
+    }},'Save');
+    const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+    openModal('New '+type, body, el('div',{class:'modal-foot'},[cancel,submit]));
+  }
+};
+
+/* ----- STAFF ----- */
+PAGES_RENDER.staff = async (main) => {
+  const data = await api('/api/staff');
+  const canEdit = ['hr','admin','director'].includes(Auth.user.role);
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[el('h2',{},'Staff'),el('div',{class:'desc'},'Employee directory')]),
+    canEdit ? el('button',{class:'btn btn-sm',onclick:()=>staffForm()},'+ Add staff') : null
+  ]);
+  main.appendChild(head);
+  main.appendChild(tableFromRows(
+    ['Name','Position','Department','Phone','Email','Hired','Salary','Status','Actions'],
+    data,
+    s=>{
+      const tr = el('tr');
+      tr.appendChild(el('td',{},s.full_name));
+      tr.appendChild(el('td',{},s.position||'-'));
+      tr.appendChild(el('td',{},s.department||'-'));
+      tr.appendChild(el('td',{},s.phone||'-'));
+      tr.appendChild(el('td',{},s.email||'-'));
+      tr.appendChild(el('td',{},s.hire_date||'-'));
+      tr.appendChild(el('td',{},fmt(s.salary)));
+      tr.appendChild(el('td',{},el('span',{class:'tag '+(s.status==='active'?'ok':'bad')},s.status)));
+      const td=el('td',{class:'row-actions'});
+      if(canEdit){
+        td.appendChild(el('button',{class:'btn btn-sm btn-ghost',onclick:()=>staffForm(s)},'Edit'));
+        td.appendChild(el('button',{class:'btn btn-sm btn-danger',onclick:async()=>{
+          if(confirm('Delete?')){ await api('/api/staff/'+s.id,{method:'DELETE'}); goto('staff'); }
+        }},'Del'));
+      }
+      tr.appendChild(td);
+      return tr;
+    }
+  ));
+  function staffForm(s){
+    const body = el('div');
+    body.innerHTML = `
+      <div class="row2"><div class="field"><label>Full name</label><input id="f-n" value="${s?.full_name||''}"/></div>
+      <div class="field"><label>Position</label><input id="f-p" value="${s?.position||''}"/></div></div>
+      <div class="row2"><div class="field"><label>Department</label><input id="f-d" value="${s?.department||''}"/></div>
+      <div class="field"><label>Phone</label><input id="f-ph" value="${s?.phone||''}"/></div></div>
+      <div class="row2"><div class="field"><label>Email</label><input id="f-e" value="${s?.email||''}"/></div>
+      <div class="field"><label>Hire date</label><input id="f-h" type="date" value="${s?.hire_date||''}"/></div></div>
+      <div class="row2"><div class="field"><label>Salary</label><input id="f-s" type="number" step="0.01" value="${s?.salary||0}"/></div>
+      <div class="field"><label>Status</label><select id="f-st">
+        <option value="active" ${s?.status==='active'?'selected':''}>active</option>
+        <option value="inactive" ${s?.status==='inactive'?'selected':''}>inactive</option>
+        <option value="suspended" ${s?.status==='suspended'?'selected':''}>suspended</option></select></div></div>
+    `;
+    const submit = el('button',{class:'btn',onclick:async()=>{
+      const payload = {
+        full_name:$('#f-n',body).value, position:$('#f-p',body).value, department:$('#f-d',body).value,
+        phone:$('#f-ph',body).value, email:$('#f-e',body).value, hire_date:$('#f-h',body).value,
+        salary:parseFloat($('#f-s',body).value)||0, status:$('#f-st',body).value };
+      if(!payload.full_name){ toast('Name required','error'); return; }
+      if(s) await api('/api/staff/'+s.id,{method:'PATCH',body:payload});
+      else await api('/api/staff',{method:'POST',body:payload});
+      toast('Saved'); closeModal(); goto('staff');
+    }},s?'Update':'Save');
+    const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+    openModal(s?'Edit staff':'Add staff', body, el('div',{class:'modal-foot'},[cancel,submit]));
+  }
+};
+
+/* ----- CONDUCT REPORTS ----- */
+PAGES_RENDER.conduct = async (main) => {
+  const [rows, staff] = await Promise.all([api('/api/staff-reports'), api('/api/staff')]);
+  const canCreate = ['hr','supervisor','admin','director'].includes(Auth.user.role);
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[el('h2',{},'Behaviour & Code of Conduct'),el('div',{class:'desc'},'HR reports about staff conduct')]),
+    canCreate ? el('button',{class:'btn btn-sm',onclick:()=>reportForm()},'+ New report') : null
+  ]);
+  main.appendChild(head);
+  main.appendChild(tableFromRows(
+    ['Staff','Type','Severity','Description','By','Date','Actions'],
+    rows,
+    r=>{
+      const tr = el('tr');
+      tr.appendChild(el('td',{},r.staff_name||('#'+r.staff_id)));
+      tr.appendChild(el('td',{},r.report_type));
+      const sev = r.severity==='high'?'bad':r.severity==='medium'?'warn':'info';
+      tr.appendChild(el('td',{},el('span',{class:'tag '+sev},r.severity)));
+      tr.appendChild(el('td',{},r.description));
+      tr.appendChild(el('td',{},r.reported_by));
+      tr.appendChild(el('td',{},dt(r.created_at)));
+      const td=el('td');
+      if(['hr','admin','director'].includes(Auth.user.role)){
+        td.appendChild(el('button',{class:'btn btn-sm btn-danger',onclick:async()=>{
+          if(confirm('Delete?')){ await api('/api/staff-reports/'+r.id,{method:'DELETE'}); goto('conduct'); }
+        }},'Del'));
+      }
+      tr.appendChild(td);
+      return tr;
+    }
+  ));
+  function reportForm(){
+    const body = el('div');
+    const opts = staff.map(s=>`<option value="${s.id}">${s.full_name}</option>`).join('');
+    body.innerHTML = `
+      <div class="field"><label>Staff</label><select id="f-staff">${opts}</select></div>
+      <div class="row2"><div class="field"><label>Type</label><select id="f-type">
+        <option>conduct</option><option>performance</option><option>attendance</option><option>commendation</option></select></div>
+      <div class="field"><label>Severity</label><select id="f-sev">
+        <option>low</option><option>medium</option><option>high</option></select></div></div>
+      <div class="field"><label>Description</label><textarea id="f-desc" rows="4"></textarea></div>
+    `;
+    const submit = el('button',{class:'btn',onclick:async()=>{
+      const payload = { staff_id:parseInt($('#f-staff',body).value), report_type:$('#f-type',body).value, severity:$('#f-sev',body).value, description:$('#f-desc',body).value };
+      if(!payload.description){ toast('Description required','error'); return; }
+      await api('/api/staff-reports',{method:'POST',body:payload});
+      toast('Saved'); closeModal(); goto('conduct');
+    }},'Save');
+    const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+    openModal('New conduct report', body, el('div',{class:'modal-foot'},[cancel,submit]));
+  }
+};
+
+/* ----- SUPERVISOR LOG ----- */
+PAGES_RENDER.supervisor = async (main) => {
+  const data = await api('/api/supervisor-logs');
+  const canCreate = ['supervisor','admin','director'].includes(Auth.user.role);
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[el('h2',{},'Supervisor Log'),el('div',{class:'desc'},'Shift notes & issues')]),
+    canCreate ? el('button',{class:'btn btn-sm',onclick:()=>logForm()},'+ New log') : null
+  ]);
+  main.appendChild(head);
+  main.appendChild(tableFromRows(
+    ['Shift','Notes','Issues','Supervisor','Date'],
+    data,
+    r=>{
+      const tr = el('tr');
+      tr.appendChild(el('td',{},r.shift||'-'));
+      tr.appendChild(el('td',{},r.notes||'-'));
+      tr.appendChild(el('td',{},r.issues||'-'));
+      tr.appendChild(el('td',{},r.supervisor));
+      tr.appendChild(el('td',{},dt(r.created_at)));
+      return tr;
+    }
+  ));
+  function logForm(){
+    const body=el('div');
+    body.innerHTML = `
+      <div class="field"><label>Shift</label><select id="f-shift"><option>Morning</option><option>Afternoon</option><option>Night</option></select></div>
+      <div class="field"><label>Notes</label><textarea id="f-notes" rows="3"></textarea></div>
+      <div class="field"><label>Issues / Incidents</label><textarea id="f-issues" rows="3"></textarea></div>
+    `;
+    const submit = el('button',{class:'btn',onclick:async()=>{
+      await api('/api/supervisor-logs',{method:'POST',body:{
+        shift:$('#f-shift',body).value, notes:$('#f-notes',body).value, issues:$('#f-issues',body).value
+      }});
+      toast('Saved'); closeModal(); goto('supervisor');
+    }},'Save');
+    const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+    openModal('New supervisor log', body, el('div',{class:'modal-foot'},[cancel,submit]));
+  }
+};
+
+/* ----- REPORTS ----- */
+PAGES_RENDER.reports = async (main) => {
+  const today = new Date();
+  const yesterday = new Date(Date.now()-24*3600*1000);
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[el('h2',{},'Reports & PDF Receipts'),el('div',{class:'desc'},'Daily and custom period reports')])
+  ]);
+  main.appendChild(head);
+
+  const filter = el('div',{class:'card'});
+  filter.innerHTML = `
+    <div class="toolbar">
+      <div><label style="display:block;font-size:12px;color:var(--ink-dim)">From</label>
+        <input id="r-from" type="datetime-local" value="${yesterday.toISOString().slice(0,16)}"/></div>
+      <div><label style="display:block;font-size:12px;color:var(--ink-dim)">To</label>
+        <input id="r-to" type="datetime-local" value="${today.toISOString().slice(0,16)}"/></div>
+      <button class="btn btn-sm" id="r-go">Compute</button>
+      <button class="btn btn-sm btn-ghost" id="r-pdf">📄 Download PDF receipt</button>
+    </div>
+    <div id="r-out"></div>
+  `;
+  main.appendChild(filter);
+
+  async function compute(){
+    const from = new Date($('#r-from',filter).value).toISOString();
+    const to = new Date($('#r-to',filter).value).toISOString();
+    const r = await api('/api/reports/summary?from='+encodeURIComponent(from)+'&to='+encodeURIComponent(to));
+    $('#r-out',filter).innerHTML = `
+      <div class="grid kpi-grid" style="margin-top:14px">
+        <div class="card"><h3>Income</h3><div class="v">${fmt(r.income)}</div></div>
+        <div class="card"><h3>Expense</h3><div class="v">${fmt(r.expense)}</div></div>
+        <div class="card"><h3>${r.profit>=0?'Profit':'Loss'}</h3><div class="v" style="color:${r.profit>=0?'var(--ok)':'var(--bad)'}">${fmt(r.profit)}</div></div>
+        <div class="card"><h3>Interest (${r.interest_rate}%)</h3><div class="v">${fmt(r.interest_amount)}</div></div>
+      </div>`;
+  }
+  $('#r-go',filter).addEventListener('click',compute);
+  $('#r-pdf',filter).addEventListener('click', async ()=>{
+    const from = new Date($('#r-from',filter).value).toISOString();
+    const to = new Date($('#r-to',filter).value).toISOString();
+    const url = API_BASE+'/api/reports/pdf?from='+encodeURIComponent(from)+'&to='+encodeURIComponent(to);
+    const r = await fetch(url, { headers:{ Authorization:'Bearer '+Auth.token } });
+    const blob = await r.blob();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'locationrooftop-report.pdf'; a.click();
+  });
+  compute();
+
+  // history
+  const hist = await api('/api/reports/daily-history');
+  if(hist.length){
+    main.appendChild(el('h3',{style:'margin-top:22px;color:var(--gold-bright)'},'Auto-generated 12h reports'));
+    main.appendChild(tableFromRows(
+      ['Date','Income','Expense','Profit','Interest','Summary'],
+      hist,
+      h=>{
+        const tr=el('tr');
+        tr.appendChild(el('td',{},dt(h.report_date)));
+        tr.appendChild(el('td',{},fmt(h.income)));
+        tr.appendChild(el('td',{},fmt(h.expense)));
+        tr.appendChild(el('td',{},fmt(h.profit)));
+        tr.appendChild(el('td',{},fmt(h.interest_amount)));
+        tr.appendChild(el('td',{},h.summary||'-'));
+        return tr;
+      }
+    ));
+  }
+};
+
+/* ----- SETTINGS ----- */
+PAGES_RENDER.settings = async (main) => {
+  const s = await api('/api/settings');
+  const head = el('div',{class:'page-head'},[el('div',{},[el('h2',{},'Settings'),el('div',{class:'desc'},'System-wide parameters')])]);
+  main.appendChild(head);
+  const body = el('div',{class:'card'});
+  body.innerHTML = `
+    <div class="field"><label>Interest rate (%)</label><input id="s-ir" type="number" step="0.01" value="${s.interest_rate||5}"/></div>
+    <div class="field"><label>Business name</label><input id="s-bn" value="${s.business_name||'LocationRooftop'}"/></div>
+    <div class="field"><label>Currency symbol</label><input id="s-cur" value="${s.currency||'KES'}"/></div>
+    <button class="btn" id="s-save">Save settings</button>
+  `;
+  main.appendChild(body);
+  $('#s-save',body).addEventListener('click',async()=>{
+    await api('/api/settings',{method:'POST',body:{
+      interest_rate:$('#s-ir',body).value,
+      business_name:$('#s-bn',body).value,
+      currency:$('#s-cur',body).value
+    }});
+    toast('Saved');
+  });
+};
+
+/* ----- USERS (Admin) ----- */
+PAGES_RENDER.users = async (main) => {
+  const users = await api('/api/admin/users');
+  const head = el('div',{class:'page-head'},[
+    el('div',{},[el('h2',{},'Users & Access'),el('div',{class:'desc'},'Create accounts, reset passwords, manage roles')]),
+    el('button',{class:'btn btn-sm',onclick:()=>userForm()},'+ Add user')
+  ]);
+  main.appendChild(head);
+
+  main.appendChild(tableFromRows(
+    ['Username','Full name','Role','Email','Active','Created','Actions'],
+    users,
+    u=>{
+      const tr=el('tr');
+      tr.appendChild(el('td',{},u.username));
+      tr.appendChild(el('td',{},u.full_name||'-'));
+      tr.appendChild(el('td',{},el('span',{class:'tag info'},ROLE_NAMES[u.role]||u.role)));
+      tr.appendChild(el('td',{},u.email||'-'));
+      tr.appendChild(el('td',{},el('span',{class:'tag '+(u.active?'ok':'bad')},u.active?'yes':'no')));
+      tr.appendChild(el('td',{},dt(u.created_at)));
+      const td = el('td',{class:'row-actions'});
+      td.appendChild(el('button',{class:'btn btn-sm btn-ghost',onclick:()=>resetPwdForm(u)},'Reset PW'));
+      td.appendChild(el('button',{class:'btn btn-sm btn-ghost',onclick:()=>userForm(u)},'Edit'));
+      td.appendChild(el('button',{class:'btn btn-sm btn-danger',onclick:async()=>{
+        if(confirm('Delete '+u.username+'?')){ await api('/api/admin/users/'+u.id,{method:'DELETE'}); goto('users'); }
+      }},'Del'));
+      tr.appendChild(td);
+      return tr;
+    }
+  ));
+
+  function userForm(u){
+    const body = el('div');
+    const roleOpts = Object.entries(ROLE_NAMES).map(([k,v])=>`<option value="${k}" ${u?.role===k?'selected':''}>${v}</option>`).join('');
+    body.innerHTML = `
+      <div class="row2"><div class="field"><label>Username</label><input id="u-name" value="${u?.username||''}" ${u?'readonly':''}/></div>
+      <div class="field"><label>Role</label><select id="u-role">${roleOpts}</select></div></div>
+      <div class="row2"><div class="field"><label>Full name</label><input id="u-fn" value="${u?.full_name||''}"/></div>
+      <div class="field"><label>Email</label><input id="u-em" value="${u?.email||''}"/></div></div>
+      ${u?'':'<div class="field"><label>Initial password</label><input id="u-pw" type="password"/></div>'}
+    `;
+    const submit = el('button',{class:'btn',onclick:async()=>{
+      if(u){
+        await api('/api/admin/users/'+u.id,{method:'PATCH',body:{role:$('#u-role',body).value,full_name:$('#u-fn',body).value,email:$('#u-em',body).value}});
+      }else{
+        const pw = $('#u-pw',body).value;
+        if(!pw){ toast('Password required','error'); return; }
+        await api('/api/admin/users',{method:'POST',body:{
+          username:$('#u-name',body).value,password:pw,role:$('#u-role',body).value,
+          full_name:$('#u-fn',body).value,email:$('#u-em',body).value
+        }});
+      }
+      toast('Saved'); closeModal(); goto('users');
+    }},u?'Update':'Create user');
+    const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+    openModal(u?'Edit user':'New user', body, el('div',{class:'modal-foot'},[cancel,submit]));
+  }
+  function resetPwdForm(u){
+    const body = el('div');
+    body.innerHTML = `<div class="field"><label>New password for ${u.username}</label><input id="rp" type="password"/></div>`;
+    const submit = el('button',{class:'btn',onclick:async()=>{
+      const np = $('#rp',body).value;
+      if(!np){ toast('Required','error'); return; }
+      await api('/api/admin/reset-password',{method:'POST',body:{user_id:u.id,new_password:np}});
+      toast('Password reset'); closeModal();
+    }},'Reset');
+    const cancel = el('button',{class:'btn btn-ghost',onclick:closeModal},'Cancel');
+    openModal('Reset password', body, el('div',{class:'modal-foot'},[cancel,submit]));
+  }
+};
+
+/* ----- AUDIT LOG ----- */
+PAGES_RENDER.audit = async (main) => {
+  const rows = await api('/api/admin/audit-log');
+  const head = el('div',{class:'page-head'},[el('div',{},[el('h2',{},'Audit Log'),el('div',{class:'desc'},'All sensitive operations')])]);
+  main.appendChild(head);
+  main.appendChild(tableFromRows(
+    ['Actor','Action','Details','When'],
+    rows,
+    r=>el('tr',{},[
+      el('td',{},r.actor),
+      el('td',{},el('span',{class:'tag info'},r.action)),
+      el('td',{},r.details||'-'),
+      el('td',{},dt(r.created_at)),
+    ])
+  ));
+};
+
+/* ============ CHATBOT ============ */
+const chatFab = $('#chat-fab'), chatWin = $('#chat-win'), chatBody = $('#chat-body');
+chatFab.addEventListener('click',()=>chatWin.classList.toggle('show'));
+$('#chat-close').addEventListener('click',()=>chatWin.classList.remove('show'));
+$('#chat-form').addEventListener('submit', async e=>{
+  e.preventDefault();
+  const q = $('#chat-input').value.trim(); if(!q) return;
+  $('#chat-input').value='';
+  addChat(q,'user');
+  try{
+    const r = await api('/api/chatbot',{method:'POST',body:{message:q}});
+    addChat(r.answer,'bot');
+  }catch(e){ addChat('Sorry, I had trouble answering: '+e.message,'bot'); }
+});
+function addChat(text,who){
+  chatBody.appendChild(el('div',{class:'chat-msg '+who},text));
+  chatBody.scrollTop = chatBody.scrollHeight;
+}
+
+/* ============ BOOT ============ */
+(function boot(){
+  if (Auth.token && Auth.user) {
+    // verify the token is still valid
+    api('/api/me').then(()=>showApp()).catch(()=>showLogin());
+  } else showLogin();
+  addChat('Hi! I\'m your LocationRooftop assistant. Ask me about profit, stock, staff, reports, or how to use any panel.','bot');
+})();
+</script>
+</body>
+</html>
